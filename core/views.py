@@ -1,0 +1,227 @@
+"""
+views.py  -  prepares ready-to-show data for app.py  (Adan's part).
+
+app.py is only allowed to draw. Every filter, average and comparison
+that the screen needs is done here.
+"""
+import pandas as pd
+
+THRESHOLD = 15                      # the fair-price band, in percent
+DISCLAIMER = ("Prices come from 2023 listings and may differ "
+              "from today's market.")
+
+
+def sorted_words(series):
+    """Unique values of a column, as an A-Z list of text."""
+    return sorted(series.astype(str).unique())
+
+
+def filter_options(df):
+    """The lowest and highest values that the sliders and dropdowns need."""
+    year_low, year_high = int(df["year"].min()), int(df["year"].max())
+    mileage_high = int(df["mileage"].max())
+    return {
+        "makes": sorted_words(df["make"]),
+        "year_low": year_low,
+        "year_high": max(year_high, year_low + 1),   # a slider needs low < high
+        "mileage_high": max(mileage_high, 1),
+    }
+
+
+def filter_data(df, make, years, max_mileage, remove_outliers):
+    """Keep only the rows that match the controls."""
+    keep = df["year"].between(years[0], years[1]) & (df["mileage"] <= max_mileage)
+    if make != "All makes":
+        keep = keep & (df["make"] == make)
+    if remove_outliers:
+        keep = keep & ~df["price_outlier"]           # ~ means "not"
+    return df[keep]
+
+
+# ---------- data for the 5 charts (plain lists, ready to plot) ----------
+
+def price_values(df):
+    """Prices in PKR, for the histogram."""
+    return df["price"].tolist()
+
+
+def average_price_by_make(df, top=10):
+    """The most listed makes and their average price, cheapest first."""
+    common = df["make"].value_counts().head(top).index
+    averages = df[df["make"].isin(common)].groupby("make")["price"].mean()
+    averages = averages.sort_values()
+    return averages.index.tolist(), (averages / 1_000_000).tolist()
+
+
+def scatter_points(df, limit=3000):
+    """Mileage and price, one group per transmission (the legend)."""
+    sample = df.sample(min(len(df), limit), random_state=42)
+    groups = {}
+    for name, rows in sample.groupby("transmission"):
+        groups[str(name)] = ((rows["mileage"] / 1000).tolist(),
+                             (rows["price"] / 1_000_000).tolist())
+    return groups
+
+
+def price_by_year(df):
+    """Model year with its average and median price."""
+    table = df.groupby("year")["price"].agg(["mean", "median"])
+    return (table.index.tolist(),
+            (table["mean"] / 1_000_000).tolist(),
+            (table["median"] / 1_000_000).tolist())
+
+
+def price_by_fuel(df, top=5):
+    """One list of prices for each common fuel type, for the box plot."""
+    names = df["fuel"].value_counts().head(top).index.tolist()
+    groups = [(df.loc[df["fuel"] == name, "price"] / 1_000_000).tolist()
+              for name in names]
+    return [str(name) for name in names], groups
+
+
+# ---------- Fair-Deal Checker ----------
+
+def by_popularity(series):
+    """Unique values, the most common one first."""
+    return series.astype(str).value_counts().index.tolist()
+
+
+def checker_options(df, make=None):
+    """Dropdown lists (most common first). With a make: only its models."""
+    rows = df if make is None else df[df["make"] == make]
+    return {
+        "makes": by_popularity(df["make"]),
+        "models": by_popularity(rows["model"]),
+        "cities": by_popularity(df["city"]),
+        "transmissions": sorted_words(df["transmission"]),
+    }
+
+
+def typical_car(df, make, model):
+    """Sensible starting values for the form (median and most common value)."""
+    rows = df[(df["make"] == make) & (df["model"] == model)]
+    return {
+        "year": int(rows["year"].median()),
+        "engine": int(rows["engine"].median()),
+        "mileage": int(rows["mileage"].median()),
+        "city": by_popularity(rows["city"])[0],
+        "transmission": by_popularity(rows["transmission"])[0],
+    }
+
+
+def find_similar(df, make, model, year):
+    """Same make and model, nearby year. Widen the years only if needed."""
+    same = df[(df["make"] == make) & (df["model"] == model)
+              & df["use_for_training"]]
+    for gap in (1, 3):                          # first +-1 year, then +-3
+        similar = same[(same["year"] - year).abs() <= gap]
+        if len(similar) >= 5:
+            break
+    return similar
+
+
+def verdict_for(asking, fair):
+    """Apply the +-15% rule. Returns (verdict, difference in percent)."""
+    difference = round((asking - fair) / fair * 100, 6)  # rounding avoids 15.0000001
+    if difference > THRESHOLD:
+        return "Overpriced", difference
+    if difference < -THRESHOLD:
+        return "Underpriced", difference
+    return "Fair", difference
+
+
+def million(value):
+    """3180000 -> 'PKR 3.18M'"""
+    return f"PKR {value / 1_000_000:.2f}M"
+
+
+def build_reasons(similar, car, asking):
+    """Two or three short sentences taken from similar listings."""
+    if len(similar) < 5:
+        return [f"Only {len(similar)} similar listings were found, "
+                "so treat this result with caution.",
+                "The fair price comes from the model's general pattern."]
+
+    low, high = similar["price"].quantile([0.25, 0.75])   # the middle half
+    reasons = [f"The middle half of {len(similar):,} similar listings "
+               f"sells between {million(low)} and {million(high)}."]
+
+    typical = similar["mileage"].median()
+    if car["mileage"] > typical * 1.15:
+        word = "higher than"
+    elif car["mileage"] < typical * 0.85:
+        word = "lower than"
+    else:
+        word = "close to"
+    reasons.append(f"Mileage of {car['mileage']:,} km is {word} the typical "
+                   f"{typical:,.0f} km for these cars.")
+
+    if asking > high:
+        place = "above"
+    elif asking < low:
+        place = "below"
+    else:
+        place = "inside"
+    reasons.append(f"The asking price is {place} that range.")
+    return reasons
+
+
+def check_deal(df, predictor, car, asking):
+    """Everything the checker screen needs, in one dictionary."""
+    fair = predictor.predict(car)
+    verdict, difference = verdict_for(asking, fair)
+    similar = find_similar(df, car["make"], car["model"], car["year"])
+
+    # the 3 listings closest in year, then in mileage
+    closest = similar.assign(
+        year_gap=(similar["year"] - car["year"]).abs(),
+        km_gap=(similar["mileage"] - car["mileage"]).abs(),
+    ).sort_values(["year_gap", "km_gap"]).head(3)
+
+    return {
+        "fair_price": fair,
+        "verdict": verdict,
+        "difference": difference,
+        "reasons": build_reasons(similar, car, asking),
+        "similar": closest[["make", "model", "year", "price", "mileage",
+                            "transmission", "city"]].to_dict("records"),
+    }
+
+
+# ---------- downloads ----------
+
+def csv_bytes(df):
+    """The cleaned table as CSV, for the download button."""
+    return df.to_csv(index=False).encode("utf-8")
+
+
+def summary_report(result, shown):
+    """A short text report of the data, the model and the current view."""
+    scores = result["model_evaluation"]
+    lines = [
+        "FAIRWHEELS SUMMARY REPORT",
+        "",
+        "Cleaning",
+        result["cleaning_report"],
+        "",
+        "Model (Random Forest on log price, 80/20 split)",
+        f"MAE: PKR {scores['MAE']:,.0f}",
+        f"R2: {scores['R2']:.3f}",
+        f"Median baseline MAE: PKR {scores['Baseline MAE']:,.0f}",
+        "",
+        "Current view",
+        f"Listings shown: {len(shown):,}",
+    ]
+    if len(shown) > 0:
+        lines.append(f"Median price: PKR {shown['price'].median():,.0f}")
+    lines += [
+        "",
+        "Descriptive statistics (all cleaned rows)",
+        result["statistics"].round(1).to_string(),
+        "",
+        "Correlation",
+        result["correlation"].round(2).to_string(),
+        "",
+        DISCLAIMER,
+    ]
+    return "\n".join(lines)
