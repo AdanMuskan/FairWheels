@@ -130,6 +130,55 @@ def verdict_for(asking, fair):
     return "Fair", difference
 
 
+SCALE_LIMIT = 40                    # the verdict scale runs from -40% to +40%
+
+
+def scale_position(difference):
+    """Where the marker sits on the verdict scale, as 0-100 (clamped)."""
+    clamped = max(-SCALE_LIMIT, min(SCALE_LIMIT, difference))
+    return (clamped + SCALE_LIMIT) / (2 * SCALE_LIMIT) * 100
+
+
+def scale_cuts():
+    """Where the -15% and +15% marks sit on the scale, as 0-100."""
+    return scale_position(-THRESHOLD), scale_position(THRESHOLD)
+
+
+def price_band(fair):
+    """Lowest and highest asking price that still counts as Fair."""
+    return fair * (1 - THRESHOLD / 100), fair * (1 + THRESHOLD / 100)
+
+
+def overview_stats(df):
+    """A few headline numbers for the Overview tab."""
+    return {"median": float(df["price"].median()),
+            "makes": int(df["make"].nunique()),
+            "models": int(df["model"].nunique()),
+            "cities": int(df["city"].nunique())}
+
+
+def importance_table(predictor):
+    """Feature names and their importance in percent, smallest first."""
+    ordered = sorted(predictor.importances().items(), key=lambda pair: pair[1])
+    return [name.capitalize() for name, _ in ordered], [v * 100 for _, v in ordered]
+
+
+def verdict_report(car, asking, answer):
+    """Text file for one price check."""
+    low, high = price_band(answer["fair_price"])
+    lines = ["FAIRWHEELS PRICE CHECK", "",
+             f"Car: {car['make']} {car['model']} {car['year']}",
+             f"Engine: {car['engine']} cc | Mileage: {car['mileage']:,} km",
+             f"City: {car['city']} | Transmission: {car['transmission']}", "",
+             f"Asking price: PKR {asking:,.0f}",
+             f"Predicted fair price: PKR {answer['fair_price']:,.0f}",
+             f"Fair range (+-{THRESHOLD}%): PKR {low:,.0f} to PKR {high:,.0f}",
+             f"Difference: {answer['difference']:+.1f}%",
+             f"Verdict: {answer['verdict']}", "", "Reasons"]
+    lines += ["- " + reason for reason in answer["reasons"]]
+    return "\n".join(lines + ["", DISCLAIMER])
+
+
 def million(value):
     """3180000 -> 'PKR 3.18M'"""
     return f"PKR {value / 1_000_000:.2f}M"
@@ -183,6 +232,7 @@ def check_deal(df, predictor, car, asking):
         "verdict": verdict,
         "difference": difference,
         "reasons": build_reasons(similar, car, asking),
+        "similar_prices": (similar["price"] / 1_000_000).tolist(),
         "similar": closest[["make", "model", "year", "price", "mileage",
                             "transmission", "city"]].to_dict("records"),
     }
@@ -225,3 +275,8 @@ def summary_report(result, shown):
         DISCLAIMER,
     ]
     return "\n".join(lines)
+
+
+def error_percent(scores, df):
+    """The model's average error as a share of the median price."""
+    return scores["MAE"] / df["price"].median() * 100

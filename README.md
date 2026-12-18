@@ -8,7 +8,7 @@ Pakistan Used Car Prices 2023 by talhabarkaatahmad (Kaggle, scraped from PakWhee
 licence CC BY-SA 4.0.
 https://www.kaggle.com/datasets/talhabarkaatahmad/pakistan-used-car-prices-2023
 
-Download it and save it as `data/pakwheels_used_car_data_v02.csv`.
+The app loads the cleaned dataset `cleaned_cars.csv` by default, so no upload is needed. You can also upload your own CSV with the same 14 columns.
 
 ## Run
     python -m venv venv
@@ -27,10 +27,12 @@ Download it and save it as `data/pakwheels_used_car_data_v02.csv`.
     core/analysis.py  statistics, correlation, outliers (Wafa)
     core/model.py     Random Forest price model (Wafa)
     core/pipeline.py  end-to-end pipeline (Wafa)
+    core/predictor.py predict() and importances() on top of Wafa's model (Adan)
+    core/service.py   runs the steps for the screen (Adan)
 
 ## Note
 Prices come from 2023 listings and may differ from today's market.
 
 ## AI declaration
-An AI assistant (Claude) helped write code, including app.py, core/views.py and
-changes to core/model.py and core/pipeline.py.
+An AI assistant (Claude) helped write app.py, core/views.py, core/predictor.py,
+core/service.py and tests/test_views.py.
