@@ -4,6 +4,8 @@ views.py  -  prepares ready-to-show data for app.py  (Adan's part).
 app.py is only allowed to draw. Every filter, average and comparison
 that the screen needs is done here.
 """
+import math
+
 import pandas as pd
 
 THRESHOLD = 15                      # the fair-price band, in percent
@@ -215,20 +217,44 @@ def build_reasons(similar, car, asking):
     return reasons
 
 
-def check_deal(df, predictor, car, asking):
+def closest_listings(same, car, scaler=None, count=3):
+    """The listings of this make and model that look most like the car.
+
+    With a Scaler, year, mileage and engine are put on the same scale, so a
+    1-year gap and a 10,000 km gap can be added fairly. A different
+    transmission adds a penalty of one step.
+    """
+    if len(same) == 0:
+        return same
+    if scaler is None:                                   # simple fallback
+        ranked = same.assign(year_gap=(same["year"] - car["year"]).abs(),
+                             km_gap=(same["mileage"] - car["mileage"]).abs())
+        return ranked.sort_values(["year_gap", "km_gap"]).head(count)
+
+    distance = pd.Series(0.0, index=same.index)
+    for column in scaler.columns:
+        spread = scaler.spread[column]
+        if not spread or math.isnan(spread):             # no spread: ignore column
+            spread = 1.0
+        distance += ((same[column] - car[column]) / spread) ** 2
+    distance += (same["transmission"] != car["transmission"]).astype(float)
+    return same.assign(distance=distance).sort_values("distance").head(count)
+
+
+def check_deal(df, predictor, car, asking, scaler=None):
     """Everything the checker screen needs, in one dictionary."""
     fair = predictor.predict(car)
+    likely_low, likely_high = predictor.predict_range(car)
     verdict, difference = verdict_for(asking, fair)
     similar = find_similar(df, car["make"], car["model"], car["year"])
-
-    # the 3 listings closest in year, then in mileage
-    closest = similar.assign(
-        year_gap=(similar["year"] - car["year"]).abs(),
-        km_gap=(similar["mileage"] - car["mileage"]).abs(),
-    ).sort_values(["year_gap", "km_gap"]).head(3)
+    same = df[(df["make"] == car["make"]) & (df["model"] == car["model"])
+              & df["use_for_training"]]
+    closest = closest_listings(same, car, scaler)
 
     return {
         "fair_price": fair,
+        "likely_low": likely_low,
+        "likely_high": likely_high,
         "verdict": verdict,
         "difference": difference,
         "reasons": build_reasons(similar, car, asking),
@@ -280,3 +306,77 @@ def summary_report(result, shown):
 def error_percent(scores, df):
     """The model's average error as a share of the median price."""
     return scores["MAE"] / df["price"].median() * 100
+
+
+# ---------- Overview, Budget Finder and extra charts ----------
+
+def demo_car(df, predictor):
+    """A typical car of the most listed model, with the model's fair price."""
+    make, model = df.groupby(["make", "model"]).size().idxmax()
+    car = {"make": make, "model": model}
+    car.update(typical_car(df, make, model))
+    return car, predictor.predict(car)
+
+
+def price_drivers(predictor):
+    """How much each car detail matters, as shares in percent (largest first)."""
+    shares = predictor.importances()
+    groups = [("Year", "Model year of the car", ["year"]),
+              ("Mileage", "Kilometres driven", ["mileage"]),
+              ("Engine", "Engine size in cc", ["engine"]),
+              ("Make & Model", "Brand and variant", ["make", "model"]),
+              ("City", "Where the car is listed", ["city"]),
+              ("Transmission", "Automatic or manual", ["transmission"])]
+    rows = [{"label": label, "detail": detail,
+             "share": sum(shares.get(key, 0.0) for key in keys) * 100}
+            for label, detail, keys in groups]
+    return sorted(rows, key=lambda row: row["share"], reverse=True)
+
+
+def depreciation(df, make, model, min_count=3):
+    """Median price per model year for one car model (years with enough cars)."""
+    rows = df[(df["make"] == make) & (df["model"] == model)
+              & df["use_for_training"]]
+    table = rows.groupby("year")["price"].agg(["median", "size"])
+    table = table[table["size"] >= min_count]
+    return table.index.tolist(), (table["median"] / 1_000_000).tolist()
+
+
+def price_by_city(df, top=10, min_count=50):
+    """Median price in the busiest cities, cheapest first."""
+    counts = df["city"].value_counts()
+    cities = counts[counts >= min_count].head(top).index
+    if len(cities) == 0:                                 # small uploaded files
+        cities = counts.head(top).index
+    medians = df[df["city"].isin(cities)].groupby("city")["price"].median()
+    medians = medians.sort_values()
+    return medians.index.astype(str).tolist(), (medians / 1_000_000).tolist()
+
+
+def budget_matches(df, budget, make="All makes", top=12, min_listings=5):
+    """Car models whose typical price is within the fair band of a budget.
+
+    Returns (rows for a table, number of matching models).
+    """
+    low, high = price_band(budget)
+    rows = df[df["use_for_training"]]
+    if make != "All makes":
+        rows = rows[rows["make"] == make]
+    table = rows.groupby(["make", "model"]).agg(
+        listings=("price", "size"), year=("year", "median"),
+        mileage=("mileage", "median"), price=("price", "median"))
+    table = table[(table["listings"] >= min_listings)
+                  & table["price"].between(low, high)]
+    table = table.sort_values("listings", ascending=False)
+    records = [{"Car": f"{make_} {model_}",
+                "Listings": int(row["listings"]),
+                "Typical year": int(row["year"]),
+                "Typical mileage (km)": f"{int(row['mileage']):,}",
+                "Median price (PKR)": f"{int(row['price']):,}"}
+               for (make_, model_), row in table.head(top).iterrows()]
+    return records, len(table)
+
+
+def signed_percent(value, digits=0):
+    """22.3 -> '+22%'. Uses a real minus sign for negatives."""
+    return f"{value:+.{digits}f}%".replace("-", "\u2212")

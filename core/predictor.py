@@ -1,9 +1,9 @@
 """
-predictor.py  -  Adan's price predictor for the Price check tab.
+predictor.py  -  Adan's price predictor for the Price Check tab.
 
 It EXTENDS Wafa's PriceModel (inheritance). Her file is not changed:
 her train() still does the split, fit and metrics. This class only adds
-what the screen needs: predict() for one car and importances().
+what the screen needs: predict(), predict_range() and importances().
 """
 import numpy as np
 import pandas as pd
@@ -46,8 +46,8 @@ class FairPricePredictor(PriceModel):
                 return word
         return name
 
-    def predict(self, car):
-        """car is a dictionary of details. Returns the fair price in PKR."""
+    def _row(self, car):
+        """One car -> one row in the same columns the forest was trained on."""
         values = dict(self.defaults)
         values.update(car)
         row = pd.Series(0.0, index=self.names)
@@ -58,8 +58,19 @@ class FairPricePredictor(PriceModel):
                 column = f"{base}_{values[base]}"    # the dummy column of this word
                 if column in row.index:              # a word never seen stays all 0
                     row[column] = 1.0
-        log_price = self.model.predict(row.to_frame().T)[0]
+        return row.to_frame().T
+
+    def predict(self, car):
+        """car is a dictionary of details. Returns the fair price in PKR."""
+        log_price = self.model.predict(self._row(car))[0]
         return float(np.expm1(log_price))            # undo the log
+
+    def predict_range(self, car, low=10, high=90):
+        """The spread of the 100 trees: a likely price range (default 80%)."""
+        row = self._row(car).to_numpy(dtype=np.float32)
+        logs = [tree.predict(row)[0] for tree in self.model.estimators_]
+        prices = np.expm1(np.array(logs))
+        return float(np.percentile(prices, low)), float(np.percentile(prices, high))
 
     def importances(self):
         """Importance of each car detail (the dummy columns are added up)."""
