@@ -47,7 +47,7 @@ Run a full valuation on any car, inspect comparable listings, review recent chec
 ### 3. Budget Finder
 Input your target budget to discover which car makes and models typically sell within your price range [0.1.4].
 <p align="center">
-  <img src="assets/budget-finder.png" alt="Budget Finder Screen" width="850">
+  <img src="assets/budget.png" alt="Budget Finder Screen" width="850">
 </p>
 
 ### 4. Market Analytics
