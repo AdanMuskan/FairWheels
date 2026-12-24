@@ -1,134 +1,95 @@
 <h1 align="center">FairWheels</h1>
 <p align="center"><b>Is that used car priced fairly?</b><br>
-Predicts a fair market price for used cars in Pakistan, compares it with the asking price, and explains the verdict.</p>
-
-<!-- Add your live Streamlit link here, for example: [Open the app](https://your-app.streamlit.app) -->
+An interactive machine learning web app that estimates fair market prices for used cars in Pakistan, evaluates seller asking prices, and explains the reasoning behind every verdict.</p>
 
 <p align="center">
-  <img src="reports/screenshots/overview.png" alt="FairWheels overview: a live sample verdict with a draggable asking price" width="900">
+  <a href="https://fairwheels.streamlit.app/"><b>🌐 Launch Live App on Streamlit</b></a>
 </p>
-
-## What it does
-
-You enter a car's make, model, year, mileage, engine, city, transmission and the seller's asking price. FairWheels answers in seconds:
-
-- **A verdict.** Underpriced, Fair or Overpriced, using a ±15% band around the predicted price.
-- **A fair price and a likely range.** The range comes from the spread of the 100 trees in the model.
-- **Reasons.** Taken from listings of the same make and model.
-- **Three similar listings.** Ranked by closeness in year, mileage, engine and transmission.
-- **Context.** A chart of where the asking price sits among similar listings, and how that model holds its value year by year.
-
-Beyond the checker:
-
-| Tab | What you get |
-|---|---|
-| **Overview** | A live sample you can drag, what moves a price, how the verdict works |
-| **Price Check** | The checker above, a downloadable report, and your recent checks |
-| **Budget Finder** | Enter a budget and see which models typically sell in that range |
-| **Market** | Six charts with filters (make, year, mileage, log scale, outliers), data source, downloads |
-| **Model** | MAE, R², median-baseline comparison, what the model relies on, where it is weak |
 
 <p align="center">
-  <img src="reports/screenshots/price-check.png" alt="Price Check result with verdict scale, fair price, reasons, charts and similar listings" width="900">
+  <img src="assets/overview.png" alt="FairWheels Overview Tab" width="900">
 </p>
 
-## Results
+---
 
-Measured on the bundled cleaned dataset (76,917 listings, 80/20 split, `random_state=42`):
+## 🌐 Live Access
 
-| Metric | Random Forest | Median baseline |
-|---|---|---|
-| Mean absolute error | about PKR 296,000 | about PKR 2,034,000 |
-| R² on the test set | 0.95 | n/a |
+Anyone can use FairWheels directly from any browser or mobile device without installing anything:
+* **Live Website:** [https://fairwheels.streamlit.app/](https://fairwheels.streamlit.app/)
 
-The model's average error is about 11% of the median price. It is weakest on rare makes and very expensive cars, and it is trained without the top 1% of prices.
+---
 
-## How it is built
+## 🚗 What It Does
 
-```mermaid
-flowchart LR
-  A[cleaned_cars.csv or an uploaded CSV] --> B[loader.py<br>validate the file]
-  B --> C[cleaning.py<br>clean the data]
-  C --> D[analysis.py<br>statistics, correlation, outliers]
-  C --> E[model.py<br>Random Forest on log price]
-  E --> F[predictor.py<br>predict, range, importances]
-  D --> G[service.py]
-  F --> G
-  G --> H[views.py<br>prepare data for the screen]
-  H --> I[app.py<br>Streamlit]
-```
+Enter a vehicle's make, model, year, mileage, engine capacity, city, transmission, and the seller's asking price [0.1.4]. FairWheels analyzes the market and delivers:
+* **Clear Price Verdict:** Classifies the listing as **Underpriced**, **Fair**, or **Overpriced** using a ±15% band around the predicted market value [0.1.4].
+* **Fair Value & Confidence Range:** Generates a point estimate alongside a likely price range derived from the spread across 100 decision trees [0.1.4].
+* **Data-Backed Explanations:** Highlights key pricing drivers from comparable listings of the same make and model [0.1.4].
+* **Closest Comparable Listings:** Surfaces the top three most similar vehicles ranked by year, mileage, engine size, and transmission [0.1.4].
+* **Visual Market Context:** Displays where the asking price sits relative to similar listings and tracks year-over-year depreciation [0.1.4].
 
-The screen only displays. Every filter, average and comparison is done in `core/`.
+---
 
-### Lab 14 requirements
+## 🖥️ Website Tabs & Screenshots
 
-| Requirement | Where |
-|---|---|
-| B1 classes, inheritance or composition | `Dataset`, `Cleaner`, `CarCleaner(Cleaner)`, `Analyzer`, `PriceModel`, `FairPricePredictor(PriceModel)` |
-| B2 loading with validation | `core/loader.py` (file type, empty file, required columns) |
-| B3 cleaning, encoding, scaling | `core/cleaning.py`. The `Scaler` puts year, mileage and engine on one scale for the closest-listings search. The `Encoder` class is available and tested; the Random Forest itself uses one-hot columns |
-| B4 statistics, correlation, outliers | `core/analysis.py` |
-| B5 pipeline | `core/pipeline.py` (`run_pipeline`) and `core/service.py` (the same steps, keeping the trained predictor for the screen) |
-| B6 scikit-learn model | `core/model.py`: split, fit, predict, MAE and R² |
-| B7 exceptions and logging | `DataLoadError`, `app.log`, modular files |
-| F1 Streamlit interface | `app.py` |
-| F2 upload or default dataset | Market tab, Data Source panel |
-| F3 four or more chart types | Histogram, bar, scatter, line, box plot, plus extra charts, all with titles, axis labels and legends |
-| F4 interactive controls | Drag-to-reveal slider, selectors, sliders, checkboxes |
-| F5 model results with metric | Model tab |
-| F6 downloads | Cleaned CSV, summary report, price-check report |
+### 1. Overview
+Explore an interactive sample car check with a draggable asking-price slider, see which features drive vehicle value, and learn how verdicts are calculated [0.1.4].
+<p align="center">
+  <img src="assets/overview.png" alt="Overview Screen" width="850">
+</p>
 
-## Run it
+### 2. Price Check
+Run a full valuation on any car, inspect comparable listings, review recent checks, and download a detailed price-check report [0.1.4].
+<p align="center">
+  <img src="assets/price-check.png" alt="Price Check Screen" width="850">
+</p>
 
-```bash
-git clone https://github.com/AdanMuskan/FairWheels
-cd FairWheels
-python -m venv venv
-venv\Scripts\activate            # macOS / Linux: source venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
+### 3. Budget Finder
+Input your target budget to discover which car makes and models typically sell within your price range [0.1.4].
+<p align="center">
+  <img src="assets/budget-finder.png" alt="Budget Finder Screen" width="850">
+</p>
 
-The first load cleans the data and trains the model, which takes about a minute. After that, the app is responsive.
+### 4. Market Analytics
+Explore six interactive charts with dynamic filters (make, model year, mileage, log scale, and outlier toggles), inspect data sources, and export cleaned CSVs or summary reports [0.1.4].
+<p align="center">
+  <img src="assets/market.png" alt="Market Analytics Screen" width="850">
+</p>
 
-```bash
-python -m pytest                 # run the tests
-```
+### 5. Model Performance
+Inspect evaluation metrics (MAE, R², and median-baseline comparison), feature importances, and model limitations [0.1.4].
+<p align="center">
+  <img src="assets/model.png" alt="Model Performance Screen" width="850">
+</p>
 
-## Project structure
+---
 
-```
-app.py                 Streamlit screen
-cleaned_cars.csv       Default dataset (output of the cleaning pipeline)
-core/
-  loader.py            Loading and validation
-  cleaning.py          Cleaning, encoding, scaling
-  analysis.py          Statistics, correlation, outliers
-  model.py             Random Forest price model
-  pipeline.py          End-to-end pipeline
-  predictor.py         predict(), predict_range(), importances()
-  service.py           Runs the steps for the screen
-  views.py             Prepares data for the screen
-tests/                 Unit tests
-reports/screenshots/   Screenshots used in this README
-```
+## 📊 Model Performance
 
-## Data
+Evaluated on the bundled cleaned dataset (`76,917` listings, `80/20` train/test split, `random_state=42`) [0.1.4]:
+* **Random Forest MAE:** ~PKR 296,000 *(vs. ~PKR 2,034,000 median baseline)* [0.1.4]
+* **Test Set R² Score:** `0.95` [0.1.4]
+* **Notes:** Average error is roughly 11% of the median car price [0.1.4]. Trained with the top 1% of extreme luxury outliers removed; accuracy is lower on rare makes and ultra-high-end vehicles [0.1.4].
 
-[Pakistan Used Car Prices 2023](https://www.kaggle.com/datasets/talhabarkaatahmad/pakistan-used-car-prices-2023) by talhabarkaatahmad on Kaggle, scraped from PakWheels.com. Licence CC BY-SA 4.0.
+---
 
-Prices come from 2023 listings and may differ from today's market. FairWheels is an estimate to support a decision, not a valuation.
+## 🏗️ Architecture & Project Structure
 
-## Team
+All data validation, cleaning, statistical analysis, and model inference live inside `core/`, keeping `app.py` purely focused on the Streamlit interface [0.1.4]:
 
-Fatima Jinnah Women University, BS Robotics and AI, Programming for AI.
-
-| Member | Work |
-|---|---|
-| Sabra Batool | Loading, validation and cleaning |
-| Wafa Zahra | Analysis, model and pipeline |
-| Adan Muskan | Streamlit frontend, predictor, service and views |
-
-## AI declaration
-
-An AI assistant (Claude, by Anthropic) helped write `app.py`, `core/views.py`, `core/predictor.py`, `core/service.py`, `tests/test_views.py` and this README. Sabra and Wafa: add your own declaration here if you used AI tools for your modules.
+```text
+FairWheels/
+├── app.py                 # Streamlit UI entry point
+├── cleaned_cars.csv       # Pre-cleaned default market dataset
+├── requirements.txt       # Python dependencies
+├── assets/                # Website screenshots used in documentation
+├── core/
+│   ├── loader.py          # CSV loading and schema validation
+│   ├── cleaning.py        # Data cleaning, encoding, and scaling
+│   ├── analysis.py        # Summary statistics, correlations, and outlier handling
+│   ├── model.py           # Random Forest regressor trained on log(price)
+│   ├── pipeline.py        # End-to-end processing pipeline
+│   ├── predictor.py       # Price prediction, tree-spread ranges, and feature importance
+│   ├── service.py         # Application service layer connecting data & model to views
+│   └── views.py           # View-model formatting for Streamlit tabs
+└── tests/                 # Automated unit tests
