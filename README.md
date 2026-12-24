@@ -1,95 +1,95 @@
 <h1 align="center">FairWheels</h1>
-<p align="center"><b>Is that used car priced fairly?</b><br>
-An interactive machine learning web app that estimates fair market prices for used cars in Pakistan, evaluates seller asking prices, and explains the reasoning behind every verdict.</p>
-
 <p align="center">
-  <a href="https://fairwheels.streamlit.app/"><b>🌐 Launch Live App on Streamlit</b></a>
+  <b>Smart Used Car Valuation & Market Explorer for Pakistan</b><br>
+  Predicts fair market values, evaluates seller asking prices with data-backed reasoning, and compares comparable listings in seconds.
 </p>
 
 <p align="center">
-  <img src="assets/overview.png" alt="FairWheels Overview Tab" width="900">
+  <a href="https://streamlit.app"><b>Launch Live Web App</b></a> •
+  <a href="#-website-walkthrough--screenshots"><b>Screenshots</b></a> •
+  <a href="#-system-architecture"><b>Architecture</b></a> •
+  <a href="#-team-members--contributions"><b>Team Credits</b></a>
+</p>
+
+<p align="center">
+  <img src="assets/overview.png" alt="FairWheels Overview Dashboard" width="900">
 </p>
 
 ---
 
 ## 🌐 Live Access
 
-Anyone can use FairWheels directly from any browser or mobile device without installing anything:
-* **Live Website:** [https://fairwheels.streamlit.app/](https://fairwheels.streamlit.app/)
+Use FairWheels directly in any browser without installing anything locally:
+* **Live App:** [https://streamlit.app](https://streamlit.app)
 
 ---
 
-## 🚗 What It Does
+## 🎯 Project Purpose & Key Capabilities
 
-Enter a vehicle's make, model, year, mileage, engine capacity, city, transmission, and the seller's asking price [0.1.4]. FairWheels analyzes the market and delivers:
-* **Clear Price Verdict:** Classifies the listing as **Underpriced**, **Fair**, or **Overpriced** using a ±15% band around the predicted market value [0.1.4].
-* **Fair Value & Confidence Range:** Generates a point estimate alongside a likely price range derived from the spread across 100 decision trees [0.1.4].
-* **Data-Backed Explanations:** Highlights key pricing drivers from comparable listings of the same make and model [0.1.4].
-* **Closest Comparable Listings:** Surfaces the top three most similar vehicles ranked by year, mileage, engine size, and transmission [0.1.4].
-* **Visual Market Context:** Displays where the asking price sits relative to similar listings and tracks year-over-year depreciation [0.1.4].
+Buying or selling a used car in Pakistan often relies on guesswork. FairWheels solves this by training a Random Forest regressor on cleaned market listings (`76,917` vehicles) and returning clear, explainable guidance:
+* **Instant Price Verdict:** Labels an asking price as **Underpriced**, **Fair**, or **Overpriced** using a ±15% tolerance band around the predicted fair value.
+* **Estimated Value & Confidence Spread:** Calculates a point estimate alongside a realistic price range derived from the spread across 100 decision trees.
+* **Explainable Drivers:** Surfaces key pricing factors drawn directly from comparable vehicles of the same make and model.
+* **Top 3 Comparable Listings:** Ranks the closest real market matches by model year, mileage, engine size, and transmission.
+* **Visual Depreciation Context:** Shows where a seller's price lands among peer vehicles and how that model retains value across model years.
 
 ---
 
-## 🖥️ Website Tabs & Screenshots
+## 🖥️ Website Walkthrough & Screenshots
 
 ### 1. Overview
-Explore an interactive sample car check with a draggable asking-price slider, see which features drive vehicle value, and learn how verdicts are calculated [0.1.4].
+Interactive live sample check featuring a draggable asking-price slider, key value drivers, and a visual guide to how verdicts work.
 <p align="center">
-  <img src="assets/overview.png" alt="Overview Screen" width="850">
+  <img src="assets/overview.png" alt="FairWheels Overview Tab" width="850">
 </p>
 
 ### 2. Price Check
-Run a full valuation on any car, inspect comparable listings, review recent checks, and download a detailed price-check report [0.1.4].
+Enter make, model, year, mileage, engine capacity, city, transmission, and asking price to view the verdict gauge, comparable listings, recent history, and downloadable price-check reports.
 <p align="center">
-  <img src="assets/price-check.png" alt="Price Check Screen" width="850">
+  <img src="assets/price-check.png" alt="FairWheels Price Check Tab" width="850">
 </p>
 
 ### 3. Budget Finder
-Input your target budget to discover which car makes and models typically sell within your price range [0.1.4].
+Specify a target budget to discover which makes and models typically trade within your price bracket.
 <p align="center">
-  <img src="assets/budget.png" alt="Budget Finder Screen" width="850">
+  <img src="assets/budget.png" alt="FairWheels Budget Finder Tab" width="850">
 </p>
 
 ### 4. Market Analytics
-Explore six interactive charts with dynamic filters (make, model year, mileage, log scale, and outlier toggles), inspect data sources, and export cleaned CSVs or summary reports [0.1.4].
+Explore six interactive chart types with dynamic filters (make, year, mileage, log scale, and outlier toggles), switch or upload datasets, and export cleaned CSVs or summary reports.
 <p align="center">
-  <img src="assets/market.png" alt="Market Analytics Screen" width="850">
+  <img src="assets/market.png" alt="FairWheels Market Tab" width="850">
 </p>
 
 ### 5. Model Performance
-Inspect evaluation metrics (MAE, R², and median-baseline comparison), feature importances, and model limitations [0.1.4].
+Inspect test-set accuracy metrics, baseline comparisons, feature importances, and known model limitations.
 <p align="center">
-  <img src="assets/model.png" alt="Model Performance Screen" width="850">
+  <img src="assets/model.png" alt="FairWheels Model Performance Tab" width="850">
 </p>
 
 ---
 
-## 📊 Model Performance
+## 📊 Model Evaluation & Dataset
 
-Evaluated on the bundled cleaned dataset (`76,917` listings, `80/20` train/test split, `random_state=42`) [0.1.4]:
-* **Random Forest MAE:** ~PKR 296,000 *(vs. ~PKR 2,034,000 median baseline)* [0.1.4]
-* **Test Set R² Score:** `0.95` [0.1.4]
-* **Notes:** Average error is roughly 11% of the median car price [0.1.4]. Trained with the top 1% of extreme luxury outliers removed; accuracy is lower on rare makes and ultra-high-end vehicles [0.1.4].
+* **Dataset:** [Pakistan Used Car Prices 2023](https://kaggle.com) on Kaggle (`76,917` cleaned records, CC BY-SA 4.0 license).
+* **Validation Setup:** `80/20` train-test split (`random_state=42`) trained on log-transformed prices after filtering extreme top-1% price outliers.
+* **Accuracy Metrics:** Achieves an **R² score of 0.95** and a **Mean Absolute Error (MAE) of ~PKR 296,000** (roughly 11% of the median listing price), outperforming the ~PKR 2,034,000 median baseline.
+* **Known Limitations:** Estimates reflect 2023 market snapshots and show higher variance on rare brands and ultra-luxury vehicles.
 
 ---
 
-## 🏗️ Architecture & Project Structure
+## 🏗️ System Architecture
 
-All data validation, cleaning, statistical analysis, and model inference live inside `core/`, keeping `app.py` purely focused on the Streamlit interface [0.1.4]:
+All validation, preprocessing, statistical analysis, and ML inference are modularized inside `core/`, keeping `app.py` purely dedicated to rendering the Streamlit interface:
 
-```text
-FairWheels/
-├── app.py                 # Streamlit UI entry point
-├── cleaned_cars.csv       # Pre-cleaned default market dataset
-├── requirements.txt       # Python dependencies
-├── assets/                # Website screenshots used in documentation
-├── core/
-│   ├── loader.py          # CSV loading and schema validation
-│   ├── cleaning.py        # Data cleaning, encoding, and scaling
-│   ├── analysis.py        # Summary statistics, correlations, and outlier handling
-│   ├── model.py           # Random Forest regressor trained on log(price)
-│   ├── pipeline.py        # End-to-end processing pipeline
-│   ├── predictor.py       # Price prediction, tree-spread ranges, and feature importance
-│   ├── service.py         # Application service layer connecting data & model to views
-│   └── views.py           # View-model formatting for Streamlit tabs
-└── tests/                 # Automated unit tests
+```mermaid
+flowchart LR
+  A[CSV Dataset] --> B[loader.py<br>Schema Validation]
+  B --> C[cleaning.py<br>Cleaning & Scaling]
+  C --> D[analysis.py<br>Stats & Outliers]
+  C --> E[model.py<br>Random Forest]
+  E --> F[predictor.py<br>Inference & Ranges]
+  D --> G[service.py<br>App Orchestration]
+  F --> G
+  G --> H[views.py<br>UI Data Prep]
+  H --> I[app.py<br>Streamlit Web UI]
